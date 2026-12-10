@@ -1,6 +1,6 @@
 # GSMA FS.31 baseline: a forcing function to map your network honestly
 
-The GSMA FS.31 Baseline Security Controls exist because the industry learned the hard way that operator security postures varied from excellent to nonexistent, and the weak ones were everyone's problem once interconnect made the signaling plane a shared resource. My thesis from running security inside a large mobile operator: the baseline document is easy to satisfy on paper and genuinely hard to satisfy in a network that has been accreting since 2G, because every control lands on a compromise between the modernization the control assumes and the installed base the network actually has. The value of working through FS.31 domain by domain is not compliance -- it is that the exercise forces the operator to draw, honestly, where its network domains end, who operates each, and where a third party sits inside what the network actually trusts. Most operators cannot answer that before the baseline project starts.
+The GSMA FS.31 Baseline Security Controls exist because the industry learned the hard way that operator security postures varied from excellent to nonexistent, and the weak ones were everyone's problem once interconnect made the signaling plane a shared resource. My thesis from inside a large mobile operator: the baseline is easy to satisfy on paper and hard to satisfy in a network accreting since 2G, because every control lands on a compromise between the modernization the control assumes and the installed base the network actually has. Working through FS.31 domain by domain is not compliance -- it forces the operator to draw, honestly, where its domains end, who operates each, and where a third party sits inside what the network actually trusts. Most operators cannot answer it before the baseline project starts.
 
 ## The domains are the useful part, not the control list
 
@@ -61,9 +61,44 @@ The failures have shapes you learn to recognize. **The gap analysis returns almo
 
 ## The baseline is a floor, and the floor moves
 
-Two dynamics keep the baseline a living document rather than a project. First, the technology substrate shifts under it: NFV and cloud-native cores move network functions onto infrastructure whose security model -- identity, workload isolation, CI/CD for network software -- the classic domain split only partially covers, and 5G SBA (service-based architecture per 3GPP TS 23.501/33.501, HTTP/2 interfaces, NRF registration, NEF exposure) adds an API attack surface that FS work is continuously catching up to. Second, the threat bar moves: the research that demonstrated interconnect abuse kept maturing, and the baseline frameworks respond by tightening signaling and data-security expectations. An operator should therefore treat a completed baseline as a snapshot with an expiry, re-validated on architecture shifts (cloud migration, 5G rollout, virtualization of legacy switches) and after relevant research or incident disclosures. The failure pattern I see is the one-time compliance project, closed with a certificate, whose findings are never re-tested and whose asset inventory fossilizes on the day of the audit. The defender telemetry that keeps the baseline breathing instead: a quarterly diff of the element inventory against what the OSS actually manages (new boxes appear on the network before they appear in registers), session-level monitoring of vendor tunnels, and re-running the three-state evidence check on a rotating sample of controls rather than the whole list at once.
+Two dynamics keep the baseline a living document rather than a project. First, the technology substrate shifts under it: NFV and cloud-native cores move network functions onto infrastructure whose security model -- identity, workload isolation, CI/CD for network software -- the classic domain split only partially covers, and 5G SBA (service-based architecture per 3GPP TS 23.501/33.501, HTTP/2 interfaces, NRF registration, NEF exposure) adds an API attack surface that FS work is continuously catching up to. Second, the threat bar moves: the baseline frameworks respond to maturing research by tightening signaling expectations. An operator should therefore treat a completed baseline as a snapshot with an expiry, re-validated on architecture shifts (cloud migration, 5G rollout, virtualization of legacy switches) and after relevant research or incident disclosures. The failure pattern I see is the one-time compliance project, closed with a certificate, whose findings are never re-tested and whose asset inventory fossilizes on the day of the audit. The defender telemetry that keeps the baseline breathing instead: a quarterly diff of the element inventory against what the OSS actually manages (new boxes appear on the network before they appear in registers), session-level monitoring of vendor tunnels, and re-running the three-state evidence check on a rotating sample of controls rather than the whole list at once.
 
-The takeaway I will put my name on: FS.31 is not a checklist to pass -- it is a forcing function to discover which parts of your network are operated by whom, reachable by what, and believed without evidence, and that map is worth more than any certificate you print from it.
+The takeaway I attach my name to: FS.31 is not a checklist to pass -- it is a forcing function to discover which parts of your network are operated by whom, reachable by what, and believed without evidence, and that map beats any certificate printed from it.
+
+## The dialectic: the baseline regime at its strongest
+
+The strongest version of this defense: FS.11/FS.32 testing cross-referenced, NESAS/SCAS assurance for the elements, a three-state ledger with quarterly empirical sampling, interconnect policy enforced at signaling firewalls, OEM channels folded into the framework with named owners and expiries. An operator running all of that holds against the classes these documents target -- I have seen one estate near that shape, and its interconnect surface was auditable in minutes. The bypass evolution ran against the regime's assumptions: the industry virtualized the network out from under the document -- element managers became containers, signaling functions became cloud-native workloads, the OEM tunnel became a kubectl context. Controls that assumed a box with a console port now guard an autoscaling pod, and the attestation economy moved to CI pipelines the security domain never reads. Second evolution: interconnect abuse moved from protocol-level attacks, which signaling firewalls now filter, to partner-level trust abuse -- roaming hubs and IPX providers whose own security the baseline cannot see past. Where it genuinely holds: attacks that must cross a documented, tested domain boundary. Where it honestly loses: anything inside a domain's own substrate -- virtualization, the vendor channel, the CI pipeline -- where the domain map and deployed reality have quietly diverged.
+
+## End-to-end trace: one vendor session, five hops from contract to core
+
+Follow one artifact: an established TCP session, 2026-02-11 03:14, from a vendor NOC range to an element manager's OAM interface, port 8443. Hop 1: the contract behind it -- a 2019 managed-services SOW granting "remote operations access," its security annex referencing a VPN decommissioned in 2022. Transition: commercial agreement to network access. Hop 2: the replacement path was a site-to-site tunnel from the vendor's shared NOC to the OAM zone, ticketed without a security signature. Transition: tunnel to enforcement, no owner attached. Hop 3: 03:14, the session authenticates with a shared account absent from every joiner-mover-leaver process; the credential predates three vendor staff rotations. Transition: network access to administrative control of the element manager. Hop 4: the element manager's audit trail shows a config push to forty base stations -- indistinguishable from the vendor's normal work, because it may be exactly that; the estate cannot tell, and that inability is the finding. Hop 5: my audit correlates the session source against the approved tunnel inventory -- no match. Five hops, each locally reasonable; the only control applied was the diff at hop 5.
+
+## Actor tiers against an operator running the baseline
+
+Script kiddie: scans the signaling firewall's outside, finds nothing, defaces the public website instead -- the interconnect surface is out of their weight class, a real defense result. Organized intrusion set: never touches the interconnect; they phish the IT domain, pivot to OAM through the seam the ledger would have caught, and calibrate tradecraft to look like vendor operations -- shared accounts, business hours, template pushes. Advanced/resourced actor: sits inside trust the baseline cannot inspect -- a roaming hub, an IPX relationship, the vendor's NOC -- exercising capabilities like subscriber-location queries that never cross a controlled boundary. What each tier predicts: nothing, insider-shaped noise in IT, then questions from peers months later. The empirical discipline covers tier two's path and has no sensor for tier three -- which is why partner assurance deserves its own workstream, not a ledger row.
+
+## Detection engineering: the unlisted tunnel
+
+```yaml
+title: Session From Undocumented Vendor Range to OAM Zone
+id: 2e8a4c71-93bd-4d0f-a5e2-6c1f8b3d7a44
+status: stable
+logsource:
+    category: firewall
+detection:
+    selection:
+        dst_zone: 'oam'
+        src_zone: 'vendor-vpn'
+    filter_documented:
+        src_ip|contains: '%documented_noc_ranges%'
+    condition: selection and not filter_documented
+```
+
+False-positive budget: legitimate vendor maintenance from undocumented ranges is the only noise source, and its existence is the point -- every hit is an unlisted session or a stale register entry -- either way a finding. With a real register the rule fires near zero; typically it fires weekly for a month, then converges as the register gets honest. I accept the standing triage; the miss case is administrative control of the core.
+
+## What I would hunt next
+
+Three surfaces the baseline's domain model implies but current programs rarely score. First, 5G SBA service discovery: NRF registration data maps which network function trusts which -- diff it against interconnect policy monthly. Second, NEF exposure: the capability API layer is the new interconnect and inherits none of the signaling firewall discipline. Third, CI pipelines for network software: virtualized elements ship through vendor build systems nobody assesses. The ledger has no column for "the element's own update path" -- I would score it claimed-unverified everywhere, because that is what it is.
 
 ---
 
