@@ -1,0 +1,23 @@
+# Lab for gsma-fs-baseline-notes. Baseline scoring is offline analysis of the
+# program's own ledger, so the "lab" is a container that regenerates a fresh
+# fixture ledger and runs the validator against it -- plus the steady-state
+# habit: mount your real controls.csv and gate the quarterly review on exit 0.
+#
+# One-shot (from this directory):
+#   docker compose up -d
+#   docker compose exec validator python /poc.py /srv/controls.csv
+#   # or from the host, no docker:
+#   python ../v5-poc/gsma-fs-baseline-notes-poc.py
+#   docker compose down -v
+#
+# To score YOUR program: replace fixture/controls.csv with a CSV that has the
+# columns control,domain,exposure,scored,evidence,evidence_date and re-run.
+# The validator exits 1 while any ledger lie remains.
+
+services:
+  validator:
+    image: python:3.12-alpine
+    volumes:
+      - ../v5-poc/gsma-fs-baseline-notes-poc.py:/poc.py:ro
+      - ./gsma-fs-baseline-notes-fixture:/srv:ro
+    command: python /poc.py /srv/controls.csv
